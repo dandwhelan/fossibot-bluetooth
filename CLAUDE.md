@@ -250,6 +250,17 @@ Line numbers drift with every change — search for the function name instead.
 - `setRegister(reg, val)` — low-level write entry point (contains the reg 68
   guard).
 - `renderDiagnostics()` — Diag tab renderer.
+- `updateSettingsUI(getReg)` / `renderFirmwareInfo()` — the Settings view.
+  `updateSettingsUI` runs on every status and settings packet and owns every
+  label and control there; `renderFirmwareInfo` only fills Settings ›
+  Firmware. Controls the user is holding (`document.activeElement`) are
+  never overwritten.
+- `jsArgAttr()` / `sanitizeRegisterDump()` — untrusted strings in markup.
+  Saved-device ids can arrive from an imported settings file, so a string
+  argument in an inline `onclick` goes through `jsArgAttr()`, not
+  `escapeHtml()` (the attribute is HTML-decoded before it runs). Imported
+  Diag dumps come from other people's reports and are reduced to 16-bit
+  integers by `sanitizeRegisterDump()` before anything renders them.
 - `sendWifiCredentials()` / `disableWifiAP()` / `updateWifiStatusUI()` — WiFi
   config over OpCode 0x07.
 - `recordHistory()` / `flushHistory()` / `loadHistoryFromDB()` — chart samples,
@@ -332,8 +343,9 @@ Line numbers drift with every change — search for the function name instead.
   `checkAlerts()` notification rules, the four `connect()` invariants,
   link-drop reconnect, the connection status copy and its card/dashboard swap,
   the Diag tab's register formatting and JSON round trip, the opcode scan's
-  write-opcode guard, the `debug on` simulator overlay, daily energy
-  accounting, and `node --check` over every inline `<script>` block. Still
+  write-opcode guard, the `debug on` simulator overlay, the Settings view's
+  labels and firmware decode, saved-device and imported-dump escaping, daily
+  energy accounting, and `node --check` over every inline `<script>` block. Still
   unverified: the history chart and the SwitchBot panel. To verify
   anything else:
   1. Add a test — `test/extract.mjs` harvests any top-level function out of

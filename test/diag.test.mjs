@@ -13,7 +13,7 @@ function makeDiag({ device = { name: 'POWER-2400' }, registers = [], settingsReg
     const calls = { toasts: [], logs: [], errors: [], alerts: [], renders: 0, copied: [] };
     const importedDiagDataList = [];
 
-    const api = loadFunctions(['copyDiagnosticsV2', 'processDiagImport'], {
+    const api = loadFunctions(['copyDiagnosticsV2', 'processDiagImport', 'sanitizeRegisterDump'], {
         document,
         console: {
             log() {}, warn() {},
@@ -164,4 +164,20 @@ test('a successful import redraws the diagnostics tab', () => {
     d.processDiagImport();
 
     assert.equal(d.calls.renders, 1);
+});
+
+// Dumps are pasted from other people's bug reports, and the compare table
+// renders their values as HTML.
+test('an imported dump keeps only values a register can hold', () => {
+    const d = makeDiag();
+    d.paste(JSON.stringify({
+        device: 'F2400',
+        inputRegisters: { 3: 120, 4: '<img src=x onerror=alert(1)>', 5: -1, 6: 70000, 7: 1.5, 8: null, x: 9 },
+        settingsRegisters: [5, '6', { 7: 7 }],
+    }));
+    d.processDiagImport();
+
+    const imported = d.importedDiagDataList[0];
+    assert.deepEqual(imported.inputRegisters, { 3: 120 });
+    assert.deepEqual(imported.settingsRegisters, { 0: 5 });
 });

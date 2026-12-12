@@ -3967,16 +3967,16 @@ Example format:
             if (!list) return;
             list.innerHTML = knownDevices.map(k => `
                 <div class="setting-row">
-                    <div class="setting-info" style="cursor: pointer;" onclick="connectToKnown('${k.id}')">
+                    <div class="setting-info" style="cursor: pointer;" onclick="connectToKnown(${jsArgAttr(k.id)})">
                         <span class="setting-title">${escapeHtml(k.name)}</span>
                         <span class="setting-desc">${device && device.id === k.id && device.gatt.connected
                     ? 'Connected' : 'Tap to connect · last seen ' + new Date(k.lastSeen).toLocaleDateString()}</span>
                     </div>
                     <div class="setting-control" style="display: flex; gap: 0.4rem;">
                         <button style="background: none; border: 1px solid var(--text-muted); color: var(--text-muted); border-radius: 0.25rem; padding: 0.2rem 0.5rem; cursor: pointer;"
-                            title="Rename" onclick="renameKnownDevice('${k.id}')">✎</button>
+                            title="Rename" onclick="renameKnownDevice(${jsArgAttr(k.id)})">✎</button>
                         <button style="background: none; border: 1px solid var(--btn-red); color: var(--btn-red); border-radius: 0.25rem; padding: 0.2rem 0.5rem; cursor: pointer;"
-                            title="Forget" onclick="forgetKnownDevice('${k.id}')">✕</button>
+                            title="Forget" onclick="forgetKnownDevice(${jsArgAttr(k.id)})">✕</button>
                     </div>
                 </div>`).join('');
         }
@@ -6541,6 +6541,27 @@ Example format:
             }[c]));
         }
 
+        // A string argument for an inline onclick="fn(…)". escapeHtml() alone is
+        // not enough there: the attribute is HTML-decoded before it runs, so an
+        // escaped quote is a real quote again by the time it reaches JS.
+        function jsArgAttr(str) {
+            return escapeHtml(JSON.stringify(String(str ?? '')));
+        }
+
+        // Imported dumps come from other people's bug reports, and their values
+        // are rendered into the Diag tables as HTML: keep only what a 16-bit
+        // register can actually hold.
+        function sanitizeRegisterDump(regs) {
+            const clean = {};
+            if (!regs || typeof regs !== 'object') return clean;
+            for (const [k, v] of Object.entries(regs)) {
+                const idx = Number(k);
+                if (Number.isInteger(idx) && idx >= 0 && idx < 256 &&
+                    Number.isInteger(v) && v >= 0 && v <= 0xffff) clean[idx] = v;
+            }
+            return clean;
+        }
+
         // Toast notification
         function showToast(message, type = 'success') {
             const toast = document.createElement('div');
@@ -6786,10 +6807,12 @@ Example format:
                 const data = JSON.parse(rawText);
 
                 // Validate structure
-                if (!data.inputRegisters && !data.settingsRegisters) {
+                if (!data || (!data.inputRegisters && !data.settingsRegisters)) {
                     showToast('Invalid format: missing register data', 'error');
                     return;
                 }
+                data.inputRegisters = sanitizeRegisterDump(data.inputRegisters);
+                data.settingsRegisters = sanitizeRegisterDump(data.settingsRegisters);
 
                 // Check for duplicate device names
                 const deviceName = data.device || 'Unknown';
