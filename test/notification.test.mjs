@@ -19,7 +19,7 @@ function makeParser({ isDebug = false, settings = { mainCap: 2048, expCap: 2048 
         history: [],
         outputs: [],
         settingsUI: 0,
-        syncSettingsUI: 0,
+        renderFirmwareInfo: 0,
         wifiUI: 0,
         diagnostics: 0,
     };
@@ -44,7 +44,7 @@ function makeParser({ isDebug = false, settings = { mainCap: 2048, expCap: 2048 
         btns: { light: { id: 'light' } },
         lightState: false,
         getReg: idx => registers[idx] ?? 0,
-        syncSettingsUI: () => { calls.syncSettingsUI++; },
+        renderFirmwareInfo: () => { calls.renderFirmwareInfo++; },
         updateSettingsUI: () => { calls.settingsUI++; },
         setDashEnabled: () => {},
         updateOutputState: (type, on) => calls.outputs.push([type, on]),
@@ -74,7 +74,7 @@ test('a 0x1103 packet fills the settings bank and refreshes the settings UI', ()
     assert.equal(p.settingsRegisters[13], 5);
     assert.equal(p.settingsRegisters[57], 1);
     assert.equal(p.settingsRegisters[67], 900);
-    assert.equal(p.calls.syncSettingsUI, 1);
+    assert.equal(p.calls.renderFirmwareInfo, 1);
     assert.equal(p.calls.settingsUI, 1);
 });
 

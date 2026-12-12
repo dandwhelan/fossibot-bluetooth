@@ -211,7 +211,7 @@ node --test "test/*.test.mjs"
 ```
 
 ### How Tests Work
-- **`test/extract.mjs`:** Reads `index.html`, parses named function declarations (`handleNotification`, `setRegister`, `checkAlerts`, `generateCommandBytes`, `changeSelect`, `syncSettingsUI`), and evaluates them in a sandboxed module with mocks.
+- **`test/extract.mjs`:** Reads `index.html`, parses named function declarations (`handleNotification`, `setRegister`, `checkAlerts`, `generateCommandBytes`, `changeSelect`, `renderFirmwareInfo`), and evaluates them in a sandboxed module with mocks.
 - **`test/harness.mjs`:** Supplies a lightweight DOM stub and packet builders (`statusPacket()`, `settingsPacket()`).
 - **`node --check` syntax validation:** `test/syntax.test.mjs` extracts every `<script>` block in `index.html` and checks it with the V8 compiler.
 

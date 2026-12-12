@@ -4400,110 +4400,9 @@ Example format:
             return registers[idx] || 0;
         }
 
-        // Sync Settings UI STATUS LABELS (not dropdowns) with captured SETTINGS (0x1103) values
-        function syncSettingsUI() {
-            // Reg 13: AC Charge Rate (1-5) -> show as watts
-            const chargeRate = settingsRegisters[13] || 0;
-            const chargeRateWatts = [0, 300, 500, 700, 900, 1100][chargeRate] || 0;
-            const chargeRateEl = document.getElementById('status-charge-rate');
-            if (chargeRateEl) chargeRateEl.textContent = chargeRateWatts + 'W';
-
-            // Reg 59: USB Standby (mins)
-            const usbStandby = settingsRegisters[59] || 0;
-            const usbStandbyStatus = document.getElementById('status-usb-standby');
-            if (usbStandbyStatus) {
-                if (usbStandby === 0) {
-                    usbStandbyStatus.textContent = 'Never';
-                } else if (usbStandby < 60) {
-                    usbStandbyStatus.textContent = usbStandby + ' min';
-                } else {
-                    usbStandbyStatus.textContent = Math.round(usbStandby / 60) + 'h';
-                }
-            }
-
-            // Reg 60: AC Standby (mins)
-            const acStandby = settingsRegisters[60] || 0;
-            const acStandbyStatus = document.getElementById('status-ac-standby');
-            if (acStandbyStatus) {
-                if (acStandby === 0) {
-                    acStandbyStatus.textContent = 'Never';
-                } else if (acStandby < 60) {
-                    acStandbyStatus.textContent = acStandby + ' min';
-                } else {
-                    acStandbyStatus.textContent = Math.round(acStandby / 60) + 'h';
-                }
-            }
-
-            // Reg 61: DC Standby (mins)
-            const dcStandby = settingsRegisters[61] || 0;
-            const dcStandbyStatus = document.getElementById('status-dc-standby');
-            if (dcStandbyStatus) {
-                if (dcStandby === 0) {
-                    dcStandbyStatus.textContent = 'Never';
-                } else if (dcStandby < 60) {
-                    dcStandbyStatus.textContent = dcStandby + ' min';
-                } else {
-                    dcStandbyStatus.textContent = Math.round(dcStandby / 60) + 'h';
-                }
-            }
-
-            // Reg 62: Screen Timeout (seconds)
-            const screenTimeout = settingsRegisters[62] || 0;
-            const screenTimeoutStatus = document.getElementById('status-screen-timeout');
-            if (screenTimeoutStatus) screenTimeoutStatus.textContent = screenTimeout > 0 ? Math.round(screenTimeout / 60) + ' min' : 'Never';
-
-            // Reg 66: Discharge Lower Limit (÷10 = %)
-            const dischargeLimitRaw = settingsRegisters[66] || 0;
-            const dischargeLimit = dischargeLimitRaw / 10;
-            const dischargeLimitLabel = document.getElementById('val-discharge-limit');
-            if (dischargeLimitLabel) dischargeLimitLabel.textContent = dischargeLimit.toFixed(0) + '%';
-            const dischargeLimitEl = document.getElementById('set-discharge-limit');
-            if (dischargeLimitEl) dischargeLimitEl.value = dischargeLimitRaw;
-
-            // Reg 67: AC Upper Limit EPS (÷10 = %)
-            const acUpperLimitRaw = settingsRegisters[67] || 0;
-            const acUpperLimit = acUpperLimitRaw / 10;
-            const acUpperStatus = document.getElementById('status-ac-upper-limit');
-            if (acUpperStatus) acUpperStatus.textContent = acUpperLimit.toFixed(0) + '%';
-
-            // Reg 68: System Standby (mins)
-            const machineShutdown = settingsRegisters[68] || 0;
-            const sysStandbyStatus = document.getElementById('status-sys-standby');
-            if (sysStandbyStatus) {
-                if (machineShutdown < 60) {
-                    sysStandbyStatus.textContent = machineShutdown + ' min';
-                } else {
-                    sysStandbyStatus.textContent = Math.round(machineShutdown / 60) + 'h';
-                }
-            }
-
-            // Reg 56: Key Sound (0/1)
-            const keySound = settingsRegisters[56];
-            const keySoundEl = document.getElementById('set-key-sound');
-            if (keySoundEl && keySound !== undefined) keySoundEl.checked = (keySound > 0);
-
-            // Reg 16: AC Output Frequency (500=50Hz, 600=60Hz)
-            const acFreq = settingsRegisters[16] || (registers[16] ? registers[16] : 0);
-            const acFreqEl = document.getElementById('set-ac-freq');
-            if (acFreqEl && acFreq) acFreqEl.value = acFreq;
-            const acFreqStatus = document.getElementById('status-ac-freq');
-            if (acFreqStatus && acFreq) acFreqStatus.textContent = (acFreq / 10).toFixed(0) + ' Hz';
-
-            // Reg 20: Max Charging Current (A)
-            const chgCur = settingsRegisters[20] || 0;
-            const chgCurEl = document.getElementById('set-charge-current');
-            if (chgCurEl && chgCur) chgCurEl.value = chgCur;
-            const chgCurStatus = document.getElementById('status-charge-current');
-            if (chgCurStatus && chgCur) chgCurStatus.textContent = chgCur + ' A';
-
-            // Live Booking Charge Status (Input Reg 57)
-            const bookingMins = registers[57] || 0;
-            const bookingStatus = document.getElementById('status-booking-charge');
-            if (bookingStatus) bookingStatus.textContent = bookingMins > 0 ? `(${bookingMins}m delay active)` : '';
-            const cancelBookingBtn = document.getElementById('btn-cancel-booking');
-            if (cancelBookingBtn) cancelBookingBtn.style.display = bookingMins > 0 ? 'inline-block' : 'none';
-
-            // Firmware & Hardware Details (Acc-Firmware)
+        // Settings › Firmware. Everything else a settings packet changes is
+        // rendered by updateSettingsUI().
+        function renderFirmwareInfo() {
             const hwId = settingsRegisters[11];
             const hwEl = document.getElementById('fw-hw-id');
             if (hwEl) {
@@ -4532,8 +4431,6 @@ Example format:
             if (pvMcuEl) pvMcuEl.textContent = fmtMcuFw(settingsRegisters[49]);
             const dcMcuEl = document.getElementById('fw-dc-mcu');
             if (dcMcuEl) dcMcuEl.textContent = fmtMcuFw(settingsRegisters[50]);
-
-            console.log('Settings synced:', { chargeRate, screenTimeout, acStandby, dcStandby, machineShutdown, keySound, acFreq, chgCur });
         }
 
         const COMMANDS = {
@@ -5063,8 +4960,7 @@ Example format:
                             settingsRegisters[i] = value.getUint16(offset, false);
                         }
                     }
-                    // Sync UI dropdowns with received settings
-                    syncSettingsUI();
+                    renderFirmwareInfo();
                     updateSettingsUI(getReg);
                 }
 
@@ -5363,21 +5259,12 @@ Example format:
 
 
         function updateSettingsUI(getReg) {
-            // Reg 64: Power State (0=On, 1=Off?) 
-            // We won't put a simple toggle here to avoid accidental shutdown.
-            // Maybe a button "Turn Off Device"
-
-
-
             // Reg 13: Charge Profile
             if (settingsRegisters[13] !== undefined) {
                 updateSelect('set-charge-profile', settingsRegisters[13]);
-                const watts = [0, 300, 500, 700, 900, 1100][settingsRegisters[13]] || '?';
                 const elStat = document.getElementById('status-charge-profile');
                 if (elStat) elStat.textContent = `[Lvl ${settingsRegisters[13]}]`;
             }
-
-
 
             // Reg 57: AC Silent
             // Use settingsRegisters because Reg 57 is a Setting (0x1103), not Status
@@ -5425,9 +5312,7 @@ Example format:
             // Reg 67: EPS Limit (AC Charging Upper Limit)
             if (settingsRegisters[67] !== undefined) {
                 const epsLim = settingsRegisters[67];
-                if (document.activeElement.id !== 'set-eps-limit') {
-                    updateSelect('set-eps-limit', epsLim);
-                }
+                updateSelect('set-eps-limit', epsLim);
                 // Update EPS toggle (On if > 600)
                 const epsToggle = document.getElementById('set-eps-toggle');
                 if (epsToggle) epsToggle.checked = (epsLim > 600);
@@ -5439,9 +5324,9 @@ Example format:
             // Reg 66: Discharge Limit
             if (settingsRegisters[66] !== undefined) {
                 const disLim = settingsRegisters[66];
-                if (document.activeElement.id !== 'set-discharge-limit') {
-                    const el = document.getElementById('set-discharge-limit');
-                    if (el) el.value = disLim;
+                const el = document.getElementById('set-discharge-limit');
+                if (el && document.activeElement !== el) {
+                    el.value = disLim;
                     updateSliderLabel('discharge_limit', disLim);
                 }
             }
@@ -5491,56 +5376,11 @@ Example format:
                 updateTimeStatus('status-sys-standby', val);
             }
 
-            // Temps & Fans Update
-            const valACFreq = getReg(16); // 500 -> 50.0 Hz
-            const valBatV = getReg(22); // 4988 -> 49.88 V
-            const fanLvl = getReg(69);
-
-            setField('fan_level', fanLvl);
+            setField('fan_level', getReg(69));
             setField('ac_voltage', (getReg(21) / 10).toFixed(1) + 'V');
+            const valBatV = getReg(22);
             setField('battery_voltage', valBatV ? (valBatV / 100).toFixed(1) + 'V' : '--');
-
-            // Safe Retrieval
-            const inAC = getReg(3);
-            const inDC = getReg(4);
-            const inTot = getReg(6);
-            const capAh = getReg(54); // 374 = 37.4
-            const soh = (capAh > 0) ? ((capAh / 400.0) * 100).toFixed(1) : 0;
-            const modelConst = getReg(52); // Model Constant: 180=Aferiy, 0=Fossibot (NOT temperature)
-
-            const diagEl = document.getElementById('diagnostics');
-            if (diagEl) {
-                diagEl.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; font-size: 0.8rem; margin-top: 0.5rem; border-top: 1px dotted #444; padding-top:0.25rem;">
-                         <span>⚡ ${(valACFreq / 10).toFixed(1)}Hz</span>
-                         <span>🔋 ${(valBatV / 100).toFixed(1)}V</span>
-                         <span style="color:var(--text-green)">🏥 SOH: ${soh}%</span>
-                         <span>Model: ${modelConst}</span>
-                         <span>🌀 Lvl ${fanLvl}</span>
-                    </div>
-                    <div style="font-size: 0.7rem; color: #aaa; margin-top: 0.25rem;">
-                        <strong>New Findings:</strong><br>
-                        Inputs: AC(R3):${inAC}W + DC(R4):${inDC}W = Tot(R6):${inTot}W <br>
-                        Cap: ${(capAh / 10).toFixed(1)}Ah (Ref: 40Ah) <br>
-                        Bus/AC V (R21): ${(getReg(21) / 10).toFixed(1)}V <br>
-                        Active Outputs (R41): ${getReg(41)}
-                    </div>
-                `;
-            }
         }
-
-        function updateConfig(key, val) {
-            if (key === 'mainCap') settings.mainCap = parseInt(val);
-            if (key === 'expCap') settings.expCap = parseInt(val);
-            localStorage.setItem('POWER-settings', JSON.stringify(settings));
-            calculateRuntime();
-        }
-
-        // Initialize Config Inputs
-        const mainCapEl = document.getElementById('conf-main-cap');
-        if (mainCapEl) mainCapEl.value = settings.mainCap;
-        const expCapEl = document.getElementById('conf-exp-cap');
-        if (expCapEl) expCapEl.value = settings.expCap;
 
         function updateSelect(id, val) {
             const el = document.getElementById(id);
