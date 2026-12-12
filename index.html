@@ -213,8 +213,6 @@
         [data-theme="oled"] .accordion-header,
         [data-theme="oled"] .accordion-content,
         [data-theme="oled"] .modal-content,
-        [data-theme="oled"] .eff-card,
-        [data-theme="oled"] .list-col,
         [data-theme="oled"] #history-panel {
             border: 1px solid #1c1c1c;
             box-shadow: none;
@@ -2094,184 +2092,6 @@
         }
     </style>
     <style>
-        /* New styles for Concept B integration */
-        .eff-row {
-            display: flex;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-
-        .eff-card {
-            flex: 1;
-            background: var(--bg-card);
-            border: 1px solid var(--text-muted);
-            border-radius: 12px;
-            padding: 1rem;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            min-height: 80px;
-        }
-
-        .eff-card.active {
-            border-color: var(--text-green);
-            background: rgba(22, 163, 74, 0.1);
-            box-shadow: 0 0 10px rgba(74, 222, 128, 0.1);
-        }
-
-        .eff-card.inactive {
-            opacity: 0.6;
-        }
-
-        .eff-title {
-            font-weight: bold;
-            font-size: 1.1rem;
-            margin-bottom: 0.25rem;
-            color: var(--text-main);
-        }
-
-        .eff-subtitle {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-        }
-
-        .eff-help-btn {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
-            border: none;
-            font-size: 12px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .eff-help-btn:hover {
-            background: rgba(255, 255, 255, 0.2);
-            color: var(--text-main);
-        }
-
-        .list-col-container {
-            display: flex;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .list-col {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 12px;
-            padding: 0.5rem;
-            min-width: 200px;
-        }
-
-        .list-col-header {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-bottom: 0.5rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 0.25rem;
-        }
-
-        .app-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .app-item:last-child {
-            border-bottom: none;
-        }
-
-        .app-info {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .app-name {
-            font-weight: bold;
-            font-size: 0.9rem;
-            color: var(--text-main);
-        }
-
-        .app-control {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .app-input {
-            width: 45px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--text-muted);
-            color: var(--text-main);
-            padding: 0.25rem;
-            border-radius: 4px;
-            text-align: center;
-            font-size: 0.8rem;
-        }
-
-        /* Toggle switch for appliances */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 50px;
-            height: 24px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .switch .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #374151;
-            transition: .3s;
-            border-radius: 24px;
-        }
-
-        .switch .slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .3s;
-            border-radius: 50%;
-        }
-
-        .switch input:checked+.slider {
-            background-color: var(--btn-green);
-        }
-
-        .switch input:checked+.slider:before {
-            transform: translateX(26px);
-        }
-
         /* Accordion Styles for Settings */
         .accordion {
             margin-bottom: 0.75rem;
@@ -4084,7 +3904,7 @@ Example format:
         const WRITE_UUID = '0000c304-0000-1000-8000-00805f9b34fb';
         const NOTIFY_UUID = '0000c305-0000-1000-8000-00805f9b34fb';
 
-        let device, server, service, writeChar, notifyChar, pollInterval;
+        let device, server, service, writeChar, notifyChar;
 
         // ========== KNOWN DEVICES (multi-device + one-tap reconnect) ==========
         let knownDevices = [];
@@ -4498,9 +4318,6 @@ Example format:
             }
         }
 
-        // Manual override for light state because device feedback is unreliable
-        let manualLightOverride = null;
-
         // Accordion toggle function for Settings page
         function toggleAccordion(id) {
             const acc = document.getElementById(id);
@@ -4722,15 +4539,13 @@ Example format:
         const COMMANDS = {
             usb_on: [0x06, 24, 1], usb_off: [0x06, 24, 0],
             dc_on: [0x06, 25, 1], dc_off: [0x06, 25, 0],
-            ac_on: [0x06, 26, 1], ac_off: [0x06, 26, 0],
-            light_on: [0x06, 27, 1], light_off: [0x06, 27, 0]
+            ac_on: [0x06, 26, 1], ac_off: [0x06, 26, 0]
         };
 
         const btns = {
             usb: document.getElementById('btn-usb'),
             ac: document.getElementById('btn-ac'),
-            dc: document.getElementById('btn-dc'),
-            light: document.getElementById('btn-light')
+            dc: document.getElementById('btn-dc')
         };
 
         // Handle multiple connect/disconnect buttons
@@ -5164,8 +4979,6 @@ Example format:
                 await notifyChar.startNotifications();
 
                 log("Connected! Starting polling on c304...");
-                // Reset override on connect
-                manualLightOverride = null;
                 reconnectAttempts = 0;
                 failedConnects.delete(device.id);
                 updateStatus(true);
@@ -5351,20 +5164,12 @@ Example format:
                     if (hasS3) extText.push(`Ext3: ${s3Pct.toFixed(1)}%`);
                     if (hasS4) extText.push(`Ext4: ${s4Pct.toFixed(1)}%`);
 
-                    // Light State
-                    if (settingsRegisters[27] !== undefined) {
-                        lightState = (settingsRegisters[27] > 0);
-                    } else {
-                        lightState = (stateReg & 4096) !== 0;
-                    }
-
                     // Enable Dashboard if data is flowing
                     setDashEnabled(true);
 
                     updateOutputState('usb', usbState);
                     updateOutputState('dc', dcState);
                     updateOutputState('ac', acState);
-                    if (btns.light) updateButtonState(btns.light, lightState);
 
                     const effectiveInput = (inputTotal > 0) ? inputTotal : (inputRatified + inputDC);
 
@@ -5744,14 +5549,8 @@ Example format:
             }
         }
 
-        // startPolling is now defined later as an async function near scanRegisters
-
         function stopPolling() {
             isPolling = false; // Signal the async loop to stop
-            if (pollInterval) {
-                clearInterval(pollInterval);
-                pollInterval = null;
-            }
         }
 
         // sendReadRequest moved below commandQueue definition to prevent ReferenceError
@@ -6039,36 +5838,7 @@ Example format:
             const btn = btns[type];
             if (!btn || btn.classList.contains('disabled')) return;
 
-            let isCurrentlyOn = btn.classList.contains('active');
-
-            // Special handling for light to fix state detection
-            if (type === 'light') {
-                // Determine current state
-                let isCurrentlyOn = btn.classList.contains('active');
-                if (typeof settingsRegisters !== 'undefined' && settingsRegisters[27] !== undefined) {
-                    isCurrentlyOn = (settingsRegisters[27] > 0);
-                }
-
-                // Toggle the state
-                const newState = !isCurrentlyOn;
-
-                // Optimistically update Settings Register
-                if (typeof settingsRegisters !== 'undefined') {
-                    settingsRegisters[27] = newState ? 1 : 0;
-                }
-
-                log(`Light Control: ${newState ? 'ON' : 'OFF'}`);
-
-                // Optimistically update UI
-                updateButtonState(btn, newState);
-
-                // Send command
-                const cmd = `light_${newState ? 'on' : 'off'}`;
-                sendCommand(cmd);
-                return;
-            }
-
-            const cmd = `${type}_${isCurrentlyOn ? 'off' : 'on'}`;
+            const cmd = `${type}_${btn.classList.contains('active') ? 'off' : 'on'}`;
             sendCommand(cmd);
         }
 
@@ -6123,7 +5893,6 @@ Example format:
             log("Disconnected");
             stopPolling();
             flushHistory();
-            manualLightOverride = null; // Reset override
             updateStatus(false);
             renderKnownDevices();
             scheduleReconnect();
@@ -6175,11 +5944,6 @@ Example format:
 
         // Connect/Disconnect listeners are now attached in DOMContentLoaded below
 
-        function toggleScanner() {
-            const el = document.getElementById('scanner');
-            el.classList.toggle('hidden');
-        }
-
         let pollingActive = false; // Tracks if the loop is actually running
         let isPolling = false; // Control flag for the async polling loop
         let pollRateMs = parseInt(localStorage.getItem('POWER-pollrate')) || 2000;
@@ -6200,85 +5964,6 @@ Example format:
                 await new Promise(r => setTimeout(r, pollRateMs));
             }
             pollingActive = false;
-        }
-
-        async function scanRegisters() {
-            if (!writeChar) {
-                alert("Not connected!");
-                return;
-            }
-
-            // Stop polling and Wait for it to clear
-            stopPolling();
-            const resultsDiv = document.getElementById('scanResults');
-            resultsDiv.innerHTML = '<div class="text-yellow-400">Stopping Polling...</div>';
-
-            let retries = 0;
-            while (pollingActive && retries < 10) {
-                await new Promise(r => setTimeout(r, 200));
-                retries++;
-            }
-
-            const start = parseInt(document.getElementById('scanStart').value);
-            const end = parseInt(document.getElementById('scanEnd').value);
-            const count = (end - start) + 1;
-
-            if (count <= 0) {
-                alert("End must be >= Start");
-                return;
-            }
-
-            resultsDiv.innerHTML = `<div class="text-yellow-400">Scanning Regs ${start} to ${end}...</div>`;
-            renderScanResults(start, count); // Initial Render
-
-            for (let i = 0; i < count; i++) {
-                const reg = start + i;
-                const payload = [0x11, 0x04, (reg >> 8) & 0xff, reg & 0xff, 0x00, 0x01];
-                const checksum = calculateChecksum(payload);
-                const cmd = new Uint8Array([...payload, (checksum >> 8) & 0xff, checksum & 0xff]);
-                try {
-                    await writeChar.writeValue(cmd);
-                    // Increased delay to ensure response clears
-                    await new Promise(r => setTimeout(r, 250));
-                } catch (e) {
-                    console.error("Scan Error Reg " + reg, e);
-                    // If Busy, wait longer and retry once
-                    await new Promise(r => setTimeout(r, 500));
-                }
-
-                // Real-time update (partial or full)
-                // Full re-render is cheap for small grids
-                renderScanResults(start, count);
-            }
-
-            // Render Results
-            renderScanResults(start, count);
-
-            // Resume
-            startPolling();
-        }
-
-        function renderScanResults(start, count) {
-            const resultsDiv = document.getElementById('scanResults');
-            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.5rem;">';
-
-            for (let i = 0; i < count; i++) {
-                const reg = start + i;
-                const val = registers[reg];
-                // Only show if defined or if we requested it (show ? if missing)
-                const displayVal = (val !== undefined) ? val : '?';
-                const hexVal = (val !== undefined) ? `0x${val.toString(16).padStart(4, '0')}` : '';
-
-                html += `
-                    <div style="background: rgba(255,255,255,0.1); padding: 0.5rem; border-radius: 0.25rem; font-size: 0.8rem;">
-                        <div style="color: #aaa; font-size: 0.7rem;">Reg ${reg}</div>
-                        <div style="color: #fff; font-weight: bold;">${displayVal}</div>
-                        <div style="color: #666; font-size: 0.7rem;">${hexVal}</div>
-                    </div>
-                `;
-            }
-            html += '</div>';
-            resultsDiv.innerHTML = html;
         }
 
         // Terminal Command Handling
@@ -6305,7 +5990,10 @@ Example format:
                 } else if (input.startsWith('theme ')) {
                     const themeName = input.split(' ')[1];
                     setTheme(themeName);
-                } else if (['usb on', 'usb off', 'ac on', 'ac off', 'dc on', 'dc off', 'light on', 'light off'].includes(input)) {
+                } else if (input === 'light on' || input === 'light off') {
+                    if (writeChar) setRegister(27, input === 'light on' ? 1 : 0);
+                    else log("Cannot execute command. Check connection.");
+                } else if (['usb on', 'usb off', 'ac on', 'ac off', 'dc on', 'dc off'].includes(input)) {
                     const [type, state] = input.split(' ');
                     const btn = btns[type];
                     if (btn && !btn.classList.contains('disabled')) {
@@ -7720,20 +7408,6 @@ Example format:
             }
         }
 
-        // Mock Detect for Testing
-        function mockDetect(name) {
-            log(`Simulating connection to: ${name}`);
-            const upper = name.toUpperCase();
-            if (upper.includes('F3600')) {
-                settings.mainCap = 3840;
-                log("Auto-detected F3600 -> 3840Wh");
-            } else if (upper.includes('F2400')) {
-                settings.mainCap = 2048;
-                log("Auto-detected F2400 -> 2048Wh");
-            }
-            localStorage.setItem('POWER-settings', JSON.stringify(settings));
-        }
-
         function setMockReg(reg, val) {
             mockRegs[6 + reg * 2] = (val >> 8) & 0xff;
             mockRegs[6 + reg * 2 + 1] = val & 0xff;
@@ -7759,281 +7433,6 @@ Example format:
             mockRegs[0] = 0x11;
             mockRegs[1] = 0x04;
             return new DataView(mockRegs.buffer);
-        }
-
-        // Close Debug Console
-
-
-        // ========== POWER SIMULATOR ==========
-        // Preset appliances with wattages from user/FAQ data
-        const SIM_APPLIANCES = [
-            { id: 'tv', name: 'LED TV', watts: 60, type: 'DC', enabled: false },
-            { id: 'fridge', name: '15L Mini Fridge', watts: 85, type: 'DC', enabled: false },
-            { id: 'pump', name: 'Water Pump', watts: 40, type: 'DC', enabled: false },
-            { id: 'laptop', name: 'Laptop', watts: 90, type: 'AC', enabled: false },
-            { id: 'led', name: 'LED Lights', watts: 20, type: 'DC', enabled: false },
-            { id: 'heater', name: 'Heater', watts: 800, type: 'AC', enabled: false },
-            { id: 'phone', name: 'Mobile Phone', watts: 30, type: 'DC', enabled: false },
-            { id: 'cpap', name: 'Air Fryer', watts: 800, type: 'AC', enabled: false },
-            { id: 'projector', name: 'Induction Hob', watts: 600, type: 'AC', enabled: false },
-            { id: 'blender', name: 'Electric Fan', watts: 25, type: 'DC', enabled: false }
-        ];
-
-        // Custom appliances added by user (persisted across sessions)
-        let customAppliances = [];
-        try {
-            customAppliances = JSON.parse(localStorage.getItem('POWER-customApps')) || [];
-        } catch (e) { customAppliances = []; }
-
-        function saveCustomAppliances() {
-            localStorage.setItem('POWER-customApps', JSON.stringify(customAppliances));
-        }
-
-        let useAcEff = true;
-        let useDcEff = true;
-
-        // Show efficiency help modal
-        function showEfficiencyHelp(type, event) {
-            if (event) event.stopPropagation();
-
-            let title, message;
-            if (type === 'ac') {
-                title = 'AC Inverter Efficiency (88%)';
-                message = `<p>When you use AC appliances (like laptops, heaters, or air fryers), the power station must convert DC battery power to AC using an <strong>inverter</strong>.</p>
-                <p>This conversion isn't perfect - about <strong>12% of energy is lost as heat</strong> during the process.</p>
-                <p><strong>Example:</strong> To power a 100W AC appliance, the battery must actually supply ~114W.</p>
-                <p>Pure sine wave inverters (like in the F2400) typically achieve 85-92% efficiency.</p>`;
-            } else {
-                title = 'DC-DC Converter Efficiency (96%)';
-                message = `<p>When you use DC appliances (like USB devices, LED lights, or 12V fridges), the power station uses a <strong>DC-DC converter</strong> to regulate voltage.</p>
-                <p>This is much more efficient than AC conversion - only about <strong>4% of energy is lost</strong>.</p>
-                <p><strong>Example:</strong> To power a 100W DC appliance, the battery supplies ~104W.</p>
-                <p>High-quality buck/boost converters achieve 95-98% efficiency.</p>`;
-            }
-
-            // Use existing modal or create alert
-            const modal = document.getElementById('info-modal');
-            if (modal) {
-                document.getElementById('modal-title').textContent = title;
-                document.getElementById('modal-body').innerHTML = message;
-                modal.style.display = 'flex';
-            } else {
-                alert(title + '\n\n' + message.replace(/<[^>]*>/g, ''));
-            }
-        }
-
-        function renderSimAppliances() {
-            const all = [...SIM_APPLIANCES, ...customAppliances];
-            const acApps = all.filter(a => a.type === 'AC');
-            const dcApps = all.filter(a => a.type === 'DC');
-
-            const renderItem = (app) => `
-                <div class="app-item">
-                    <div class="app-info">
-                        <span class="app-name">${escapeHtml(app.name)}</span>
-                    </div>
-                    <div class="app-control">
-                        <input type="number" class="app-input" value="${app.watts}"
-                            onclick="event.stopPropagation()"
-                            onchange="updateAppWatts('${app.id}', this.value)">
-                        <label class="switch">
-                            <input type="checkbox" ${app.enabled ? 'checked' : ''} onchange="toggleSimApp('${app.id}')">
-                            <span class="slider"></span>
-                        </label>
-                        ${app.id.startsWith('custom_') ? `<button onclick="removeCustomAppliance('${app.id}')" title="Remove"
-                            style="background:none; border:none; color:var(--text-red); cursor:pointer; font-size:0.9rem; padding:0 0.25rem;">✕</button>` : ''}
-                    </div>
-                </div>
-            `;
-
-            const acContainer = document.getElementById('list-ac');
-            const dcContainer = document.getElementById('list-dc');
-
-            if (acContainer) acContainer.innerHTML = acApps.map(renderItem).join('');
-            if (dcContainer) dcContainer.innerHTML = dcApps.map(renderItem).join('');
-        }
-
-        function toggleSimApp(id) {
-            // Check preset appliances
-            const preset = SIM_APPLIANCES.find(a => a.id === id);
-            if (preset) {
-                preset.enabled = !preset.enabled;
-            } else {
-                // Check custom appliances
-                const custom = customAppliances.find(a => a.id === id);
-                if (custom) {
-                    custom.enabled = !custom.enabled;
-                    saveCustomAppliances();
-                }
-            }
-            // No need to re-render full list on toggle if we trust the switch visual state
-            // But to be safe and ensure sync:
-            // renderSimAppliances(); 
-            // Actually, re-rendering might interrupt the switch animation? 
-            // For now, let's NOT re-render on enable/disable, just update dashboard.
-            updateSimDashboard();
-        }
-
-        function updateAppWatts(id, val) {
-            let app = SIM_APPLIANCES.find(a => a.id === id) || customAppliances.find(a => a.id === id);
-            if (app) {
-                app.watts = parseInt(val) || 0;
-                if (customAppliances.includes(app)) saveCustomAppliances();
-                updateSimDashboard();
-            }
-        }
-
-        function toggleEfficiency(type) {
-            if (type === 'ac') {
-                useAcEff = !useAcEff;
-                document.getElementById('card-ac').className = `eff-card ${useAcEff ? 'active' : 'inactive'}`;
-            } else {
-                useDcEff = !useDcEff;
-                document.getElementById('card-dc').className = `eff-card ${useDcEff ? 'active' : 'inactive'}`;
-            }
-            updateSimDashboard();
-        }
-
-        function addCustomAppliance() {
-            const nameEl = document.getElementById('sim-custom-name');
-            const wattsEl = document.getElementById('sim-custom-watts');
-            const typeEl = document.getElementById('sim-custom-type');
-
-            const name = nameEl.value.trim() || 'Custom Device';
-            const watts = parseInt(wattsEl.value) || 100;
-            const type = typeEl?.value || 'DC';
-
-            const id = 'custom_' + Date.now();
-            customAppliances.push({ id, name, watts, type, enabled: true });
-            saveCustomAppliances();
-
-            // Clear inputs
-            nameEl.value = '';
-            wattsEl.value = '';
-
-            renderSimAppliances();
-            updateSimDashboard();
-        }
-
-        function removeCustomAppliance(id) {
-            customAppliances = customAppliances.filter(a => a.id !== id);
-            saveCustomAppliances();
-            renderSimAppliances();
-            updateSimDashboard();
-        }
-
-        function updateSimDashboard() {
-            // Get input values
-            const batteryPct = parseFloat(document.getElementById('sim-battery-input')?.value) || 100;
-            const inputWatts = parseFloat(document.getElementById('sim-input-watts')?.value) || 0;
-            const capacityWh = parseFloat(document.getElementById('sim-capacity')?.value) || 2048;
-
-            // Efficiency factors (global vars)
-            const AC_EFFICIENCY = useAcEff ? 0.88 : 1.0;
-            const DC_EFFICIENCY = useDcEff ? 0.96 : 1.0;
-
-            // Calculate total output
-            const allApps = [...SIM_APPLIANCES, ...customAppliances];
-            const enabledApps = allApps.filter(a => a.enabled);
-
-            // Effective output (watts drawn from battery)
-            let effectiveOutputWatts = 0;
-            enabledApps.forEach(app => {
-                const eff = app.type === 'AC' ? AC_EFFICIENCY : DC_EFFICIENCY;
-                effectiveOutputWatts += app.watts / eff;
-            });
-
-            // Raw output for summary
-            const rawOutputWatts = enabledApps.reduce((s, a) => s + a.watts, 0);
-
-            // Available energy
-            const availableWh = (batteryPct / 100) * capacityWh;
-            const availableKwh = availableWh / 1000;
-
-            // Calculate runtime
-            let runtimeText = '--';
-            if (effectiveOutputWatts > inputWatts && effectiveOutputWatts > 0) {
-                // Discharging
-                const effectiveDrain = effectiveOutputWatts - inputWatts;
-                const hours = availableWh / effectiveDrain;
-                const h = Math.floor(hours);
-                const m = Math.round((hours - h) * 60);
-                runtimeText = `${h}h ${m}m`;
-            } else if (inputWatts > effectiveOutputWatts && inputWatts > 0) {
-                // Charging
-                const emptyWh = (1 - batteryPct / 100) * capacityWh;
-                const netCharge = inputWatts - effectiveOutputWatts;
-                const hours = emptyWh / netCharge;
-                const h = Math.floor(hours);
-                const m = Math.round((hours - h) * 60);
-                runtimeText = `+${h}h ${m}m`;
-            }
-
-            // Update Dashboard UI - with null guards
-            const simInputWatts = document.getElementById('sim-inputWatts');
-            const simOutputWatts = document.getElementById('sim-outputWatts');
-            const simBatteryPercent = document.getElementById('sim-batteryPercent');
-            const simRemainingHours = document.getElementById('sim-remainingHours');
-            const simRemainingKwh = document.getElementById('sim-remainingKwh');
-
-            if (simInputWatts) simInputWatts.textContent = inputWatts;
-            if (simOutputWatts) simOutputWatts.textContent = Math.round(effectiveOutputWatts);
-            if (simBatteryPercent) simBatteryPercent.textContent = Math.round(batteryPct);
-            if (simRemainingHours) simRemainingHours.textContent = runtimeText;
-            if (simRemainingKwh) simRemainingKwh.textContent = availableKwh.toFixed(2);
-
-            // Update battery ring
-            const ring = document.getElementById('sim-batteryRing');
-            if (ring) {
-                ring.setAttribute('stroke-dasharray', `${batteryPct}, 100`);
-                ring.style.color = batteryPct < 20 ? '#ef4444' : '#60a5fa';
-            }
-
-            // Update active loads summary if element exists
-            const loadsEl = document.getElementById('sim-active-loads');
-            if (loadsEl) {
-                if (enabledApps.length === 0) {
-                    loadsEl.innerHTML = '<span style="color: var(--text-muted);">No appliances selected.</span>';
-                } else {
-                    loadsEl.innerHTML = enabledApps.map(a =>
-                        `<span style="display: inline-block; background: var(--bg-log); padding: 0.25rem 0.5rem; margin: 0.1rem; border-radius: 0.25rem;">${escapeHtml(a.name)} (${a.watts}W ${a.type})</span>`
-                    ).join('') + `<div style="margin-top: 0.5rem; font-weight: bold; color: var(--text-blue);">Total: ${rawOutputWatts}W | Draw: ${Math.round(effectiveOutputWatts)}W</div>`;
-                }
-            }
-        }
-
-        // Legacy appliance calculator (for old simulation controls)
-        const APPLIANCES = SIM_APPLIANCES;
-
-        function renderAppliances() {
-            renderSimAppliances();
-        }
-
-        function toggleAppliance(index) {
-            SIM_APPLIANCES[index].enabled = !SIM_APPLIANCES[index].enabled;
-            updateSimDashboard();
-        }
-
-        function updateApplianceWatts(index, value) {
-            SIM_APPLIANCES[index].watts = parseInt(value) || 0;
-            updateSimDashboard();
-        }
-
-        function calculateRuntime() {
-            updateSimDashboard();
-        }
-
-        function toggleSimulationUI() {
-            const el = document.getElementById('sim-ui');
-            if (el) {
-                if (el.classList.contains('hidden')) {
-                    el.classList.remove('hidden');
-                    // Initialize simulation view if needed
-                    if (typeof updateSimulation === 'function') updateSimulation();
-                } else {
-                    el.classList.add('hidden');
-                }
-            }
         }
 
         // ========== SCREEN WAKE LOCK ==========
@@ -8577,10 +7976,6 @@ Example format:
 
         // Render appliances on load
         document.addEventListener('DOMContentLoaded', () => {
-            // Initialize Power Simulator
-            renderSimAppliances();
-            updateSimDashboard();
-
             // Ensure Ocean is default theme
             const savedTheme = localStorage.getItem('POWER-theme');
             if (!savedTheme) {
