@@ -1544,20 +1544,6 @@
             pointer-events: none;
         }
 
-        /* Psychedelic Image Overlay */
-        #psyImage {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            max-width: 90%;
-            max-height: 90%;
-            z-index: 9999;
-            pointer-events: none;
-            display: none;
-            border: 5px solid #fff;
-            box-shadow: 0 0 50px #fff;
-        }
 
         /* Info Button & Modal */
         .info-btn {
@@ -4128,6 +4114,10 @@ Example format:
 
         function cancelAutoConnect() {
             if (autoConnectLoopRunning) autoConnectCancelled = true;
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
         }
 
         function saveKnownDevices() {
@@ -4749,19 +4739,6 @@ Example format:
         const switchbotCornerBtns = document.querySelectorAll('.btn-switchbot-corner');
         const poweroffCornerBtns = document.querySelectorAll('.btn-poweroff-corner, .btn-poweroff-main');
 
-        // Psychedelic Images
-        const psyImages = [
-            'img/psy_frog_1764538696814.png',
-            'img/psy_ferret_1764538724368.png',
-            'img/psy_weather_station_1764538710257.png',
-            'img/buddhaman.jpg',
-            'img/catsbigdog.png',
-            'img/psy_cat_camel_1764619217955.png',
-            'img/psy_sausage_pig_1764619233117.png',
-            'img/psy_rolling_plant_1764619247046.png',
-            'img/psy_jumping_fish_1764619261198.png'
-        ];
-
         // Chaos Level for Melt Effect
         let chaosLevel = 0;
         let meltMap = document.getElementById('meltMap');
@@ -4788,21 +4765,9 @@ Example format:
         }
         if (document.body.getAttribute('data-theme') === 'psychedelic') startMeltLoop();
 
-        function flashPsyImage() {
+        function boostMelt() {
             if (document.body.getAttribute('data-theme') !== 'psychedelic') return;
-
-            // Increase Chaos
             chaosLevel = Math.min(200, chaosLevel + 40);
-
-            const imgEl = document.getElementById('psyImage');
-            const randomImg = psyImages[Math.floor(Math.random() * psyImages.length)];
-
-            imgEl.src = randomImg;
-            imgEl.style.display = 'block';
-
-            setTimeout(() => {
-                imgEl.style.display = 'none';
-            }, 300);
         }
 
         // Eye Tracking Logic
@@ -5569,77 +5534,26 @@ Example format:
             }
         }
 
-        // Simulation State (Global)
-        const simAppliances = {};
-
-        function toggleSimAppliance(name, watts, type = 'output') {
-            const btn = document.querySelector(`button[onclick="toggleSimAppliance('${name}', ${watts}, '${type}')"]`) ||
-                document.querySelector(`button[onclick="toggleSimAppliance('${name}', ${watts})"]`);
-
-            if (simAppliances[name]) {
-                delete simAppliances[name];
-                if (btn) btn.classList.remove('active');
-            } else {
-                simAppliances[name] = { watts, type };
-                if (btn) btn.classList.add('active');
-            }
-            updateSimulation();
-        }
-
-        // Updated Simulation Logic
+        // Pushes the sim overlay through handleNotification as a status packet
+        // and leaves it in mockRegs, so the 2 s simulator loop repeats these
+        // values instead of overwriting them with zeros.
         function updateSimulation() {
-            // Calculate totals from appliances
-            let totalIn = 0;
-            let totalOut = 0;
-
-            Object.values(simAppliances).forEach(app => {
-                if (app.type === 'input') totalIn += app.watts;
-                else totalOut += app.watts;
-            });
-
-            // Update Inputs
-            const inEl = document.getElementById('sim-input');
-            if (inEl) inEl.value = totalIn;
-            const outEl = document.getElementById('sim-output');
-            if (outEl) outEl.value = totalOut;
-
             if (!isDebug) return;
-
-            const batEl = document.getElementById('sim-battery');
-            const battery = batEl ? parseFloat(batEl.value) : 50;
-            const sysEl = document.getElementById('sim-sys');
-            const sys = sysEl ? parseFloat(sysEl.value) : 0;
-
-            // Mock Data Packet
-            const input = totalIn;
-            const output = totalOut;
-            const total = output + sys;
-
-            // Reg 3: Input Watts
-            registers[3] = input;
-            // Reg 39: Output Watts
-            registers[39] = output;
-            // Reg 20: Total Output
-            registers[20] = total;
-            // Reg 48: System Status Flags (simulate standby)
-            registers[48] = input > output ? 0x8000 : 0x4000;
-            // Reg 56: Battery SOC (* 10)
-            registers[56] = battery * 10;
-            registers[22] = 4800 + (battery * 10); // Rough voltage sim
-
-            renderDashboard({
-                inputW: input,
-                outputW: output,
-                sysStatus: input > output ? 'Charging' : 'Standby',
-                totalW: total,
-                soc: battery,
-                kwh: (battery / 100) * (settings.mainCap / 1000),
-                isCharging: input > output,
-                fanLvl: input > output ? 1 : 0,
-                batV: (48.0 + (battery * 0.05)).toFixed(1) + 'V',
-                acV: input > 0 ? '230.0V' : '0.0V',
-                tempStatus: '🌡️ OK'
-            });
+            const num = id => {
+                const el = document.getElementById(id);
+                return el ? Math.min(0xffff, Math.max(0, Math.round(parseFloat(el.value) || 0))) : 0;
+            };
+            const battery = Math.min(100, num('sim-battery'));
+            const input = num('sim-input');
+            const output = num('sim-output');
+            setMockReg(3, input);
+            setMockReg(6, input);
+            setMockReg(20, output);
+            setMockReg(39, output);
+            setMockReg(48, input > output ? 0x8000 : 0x4000);
+            setMockReg(56, battery * 10);
+            setMockReg(22, 4800 + battery * 10);
+            handleNotification({ target: { value: createMockPacket() } });
         }
 
 
@@ -6113,8 +6027,7 @@ Example format:
         }
 
         function toggle(type) {
-            // Flash image if psychedelic theme
-            flashPsyImage();
+            boostMelt();
 
             // The tiles are dimmed but still tappable while disconnected, so
             // that a tap says why nothing happens instead of doing nothing.
@@ -6203,6 +6116,8 @@ Example format:
         let userDisconnected = false;
         let reconnectAttempts = 0;
         const RECONNECT_MAX_ATTEMPTS = 5;
+        let reconnectTimer = null;
+        let reconnectNotice = null;
 
         function onDisconnected() {
             log("Disconnected");
@@ -6211,22 +6126,38 @@ Example format:
             manualLightOverride = null; // Reset override
             updateStatus(false);
             renderKnownDevices();
+            scheduleReconnect();
+        }
 
-            if (!userDisconnected && device && reconnectAttempts < RECONNECT_MAX_ATTEMPTS) {
-                const delay = Math.min(30000, 2000 * Math.pow(2, reconnectAttempts));
-                reconnectAttempts++;
-                log(`Auto-reconnect in ${delay / 1000}s (attempt ${reconnectAttempts}/${RECONNECT_MAX_ATTEMPTS})...`);
-                setConnState('scanning', {
-                    title: 'Connection lost',
-                    detail: `Reconnecting in ${Math.round(delay / 1000)}s…`,
-                });
-                setTimeout(() => {
-                    if (device && !device.gatt.connected && !userDisconnected) connect();
-                }, delay);
-            } else if (!userDisconnected && device) {
+        // A failed gatt.connect() fires no gattserverdisconnected, so each
+        // attempt has to schedule its own successor or the chain stops at one.
+        // It runs as { auto: true }: nobody tapped, so a failure must not go red
+        // and must not drop the device the next attempt needs.
+        function scheduleReconnect() {
+            if (userDisconnected || !device || autoConnectLoopRunning) return;
+            if (reconnectTimer) {
+                // A late disconnect event has just reset the bar to idle.
+                setConnState('scanning', reconnectNotice);
+                return;
+            }
+            if (reconnectAttempts >= RECONNECT_MAX_ATTEMPTS) {
                 // Quick backoff exhausted — fall back to the slow indefinite loop
                 tryAutoConnect();
+                if (!autoConnectLoopRunning) setConnState('idle');
+                return;
             }
+            const delay = Math.min(30000, 2000 * Math.pow(2, reconnectAttempts));
+            reconnectAttempts++;
+            log(`Auto-reconnect in ${delay / 1000}s (attempt ${reconnectAttempts}/${RECONNECT_MAX_ATTEMPTS})...`);
+            reconnectNotice = { title: 'Connection lost', detail: `Reconnecting in ${Math.round(delay / 1000)}s…` };
+            setConnState('scanning', reconnectNotice);
+            reconnectTimer = setTimeout(async () => {
+                reconnectTimer = null;
+                if (!device || device.gatt.connected || userDisconnected) return;
+                await connect({ auto: true });
+                // A tap that took over owns the outcome from here.
+                if (device && !device.gatt.connected && connectInFlight !== 'manual') scheduleReconnect();
+            }, delay);
         }
 
 
@@ -6369,8 +6300,7 @@ Example format:
                     activateDebug();
                     log("Debug mode ON");
                 } else if (input === 'debug off') {
-                    document.getElementById('debugConsole').style.display = 'none';
-                    isDebug = false;
+                    closeDebug();
                     log("Debug mode OFF");
                 } else if (input.startsWith('theme ')) {
                     const themeName = input.split(' ')[1];
@@ -7092,10 +7022,20 @@ Example format:
             setTimeout(() => toast.remove(), 3000);
         }
 
+        // The probe payload 00 00 00 50 is a read request only for read
+        // opcodes. Under 0x06 it writes 80 to Reg 0 (factory reset / unbind),
+        // under 0x07 it sends empty WiFi credentials, and 0x05 (V1 systemState),
+        // 0x0F, 0x10 and 0x15-0x17 are Modbus writes too.
+        const PROBE_WRITE_OPCODES = [0x05, 0x06, 0x07, 0x0F, 0x10, 0x15, 0x16, 0x17];
+
         // Send Probe Packet for Discovery
         async function sendProbe(opCode) {
             if (!writeChar) {
                 showToast("Not connected", "error");
+                return;
+            }
+            if (PROBE_WRITE_OPCODES.includes(opCode)) {
+                log(`Skipping probe 0x11${opCode.toString(16).padStart(2, '0')}: write opcode`);
                 return;
             }
             // Standard Read Request format: 11 [OpCode] 00 00 00 50 [CRC]
@@ -7143,6 +7083,7 @@ Example format:
             let waits = 0;
             while (pollingActive && waits++ < 10) await new Promise(r => setTimeout(r, 200));
             for (let i = 0; i <= 0x20; i++) {
+                if (PROBE_WRITE_OPCODES.includes(i)) continue;
                 await sendProbe(i);
                 // Delay to prevent flood
                 await new Promise(r => setTimeout(r, 5000));
@@ -7760,17 +7701,13 @@ Example format:
 
         function activateDebug() {
             isDebug = true;
-            // Switch to Simulation View
-            switchView('simulation');
-            document.getElementById('sim-controls').style.display = 'block';
+            switchView('control');
+            const simUi = document.getElementById('sim-ui');
+            if (simUi) simUi.classList.remove('hidden');
             updateStatus(true);
 
-            // Init minimal useful regs
-            mockRegs[0] = 0x11;
-            mockRegs[1] = 0x04;
-            mockRegs[6 + 64 * 2] = 0; // Sound On by default
-
-            log("Simulation Started. Switch to 'Control' tab to see Dashboard.");
+            log("Simulation started. Set battery and watts in the overlay at the bottom left.");
+            updateSimulation();
 
             // Start simulation loop if not real connection
             if (!device) {
@@ -7797,20 +7734,19 @@ Example format:
             localStorage.setItem('POWER-settings', JSON.stringify(settings));
         }
 
-        function mockSimulate(reg, val) {
-            // Write to our mock register array
-            // Value is 16 bit, so split into 2 bytes
+        function setMockReg(reg, val) {
             mockRegs[6 + reg * 2] = (val >> 8) & 0xff;
             mockRegs[6 + reg * 2 + 1] = val & 0xff;
+        }
 
-            // Trigger immediate update
-            const event = { target: { value: createMockPacket() } };
-            handleNotification(event);
-            document.getElementById('log').textContent = `Set Reg ${reg} to ${val}`;
+        function mockSimulate(reg, val) {
+            setMockReg(reg, val);
+            handleNotification({ target: { value: createMockPacket() } });
         }
 
         function closeDebug() {
-            document.getElementById('sim-controls').style.display = 'none';
+            const simUi = document.getElementById('sim-ui');
+            if (simUi) simUi.classList.add('hidden');
             isDebug = false;
             log("Simulator stopped");
             updateStatus(false);
