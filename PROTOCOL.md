@@ -6,9 +6,9 @@ This document details the reverse-engineered Bluetooth Low Energy (BLE) protocol
 
 ## Connection Details
 
-* **Service UUID:** `0000fff0-0000-1000-8000-00805f9b34fb`
-* **Write Characteristic:** `0000fff2-0000-1000-8000-00805f9b34fb` (Handle 0x24)
-* **Notify Characteristic:** `0000fff1-0000-1000-8000-00805f9b34fb` (Handle 0x21)
+* **Service UUID:** `0000a002-0000-1000-8000-00805f9b34fb`
+* **Write Characteristic:** `0000c304-0000-1000-8000-00805f9b34fb`
+* **Notify Characteristic:** `0000c305-0000-1000-8000-00805f9b34fb`
 
 ## Packet Structure
 

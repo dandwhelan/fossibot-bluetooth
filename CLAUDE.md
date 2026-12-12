@@ -250,6 +250,17 @@ Line numbers drift with every change — search for the function name instead.
 - `setRegister(reg, val)` — low-level write entry point (contains the reg 68
   guard).
 - `renderDiagnostics()` — Diag tab renderer.
+- `updateSettingsUI(getReg)` / `renderFirmwareInfo()` — the Settings view.
+  `updateSettingsUI` runs on every status and settings packet and owns every
+  label and control there; `renderFirmwareInfo` only fills Settings ›
+  Firmware. Controls the user is holding (`document.activeElement`) are
+  never overwritten.
+- `jsArgAttr()` / `sanitizeRegisterDump()` — untrusted strings in markup.
+  Saved-device ids can arrive from an imported settings file, so a string
+  argument in an inline `onclick` goes through `jsArgAttr()`, not
+  `escapeHtml()` (the attribute is HTML-decoded before it runs). Imported
+  Diag dumps come from other people's reports and are reduced to 16-bit
+  integers by `sanitizeRegisterDump()` before anything renders them.
 - `sendWifiCredentials()` / `disableWifiAP()` / `updateWifiStatusUI()` — WiFi
   config over OpCode 0x07.
 - `recordHistory()` / `flushHistory()` / `loadHistoryFromDB()` — chart samples,
@@ -268,11 +279,19 @@ Line numbers drift with every change — search for the function name instead.
   `navigator.bluetooth.getDevices()`.
 - `connect(options)` — the single connect path for taps and auto-connect
   alike; see "Connecting and device discovery" above before touching it.
+- `onDisconnected()` / `scheduleReconnect()` — recovery from an unexpected
+  link drop: up to `RECONNECT_MAX_ATTEMPTS` backed-off `connect({ auto: true })`
+  calls, then `tryAutoConnect()`. A failed `gatt.connect()` fires no
+  `gattserverdisconnected`, so each attempt schedules the next itself;
+  `cancelAutoConnect()` clears the pending one when the user taps.
 - `setConnState()` / `connStateCopy()` / `friendlyConnectError()` /
   `renderConnectHelp()` — the connection status bar and the guided card that
   replaces the dashboard while disconnected.
 - `refreshGrantedDevices()` / `cancelAutoConnect()` — `grantedDevices` cache
   and the loop's cancellation flag.
+- `sendProbe()` / `scanOpCodes()` — the Diag tab's opcode discovery scan.
+  `PROBE_WRITE_OPCODES` are never sent: the probe payload under `0x06` writes
+  80 to Reg 0 (factory reset).
 - `connectToKnown(id)` / `connectNewDevice(showAll)` — Settings › Devices
   entry points. `connectNewDevice(true)` pairs with `acceptAllDevices`, for
   units advertising outside the `POWER` / `AFERIY` / `FOSSIBOT` prefixes.
@@ -321,11 +340,13 @@ Line numbers drift with every change — search for the function name instead.
 - **Verification:** run `node --test "test/*.test.mjs"` (no dependencies, no
   install step; CI runs the same command). It covers the protocol packet
   builder, the Reg 68 brick guard, `handleNotification()` packet decoding,
-  `checkAlerts()` notification rules, the four `connect()` invariants, the
-  connection status copy and its card/dashboard swap, the Diag tab's register
-  formatting and JSON round trip, daily energy accounting, and `node --check`
-  over every inline `<script>` block. Still unverified: the history chart, the
-  appliance simulator, and the SwitchBot panel. To verify
+  `checkAlerts()` notification rules, the four `connect()` invariants,
+  link-drop reconnect, the connection status copy and its card/dashboard swap,
+  the Diag tab's register formatting and JSON round trip, the opcode scan's
+  write-opcode guard, the `debug on` simulator overlay, the Settings view's
+  labels and firmware decode, saved-device and imported-dump escaping, daily
+  energy accounting, and `node --check` over every inline `<script>` block. Still
+  unverified: the history chart and the SwitchBot panel. To verify
   anything else:
   1. Add a test — `test/extract.mjs` harvests any top-level function out of
      `index.html` and evaluates it with stubs for its free variables, so pure
