@@ -14,18 +14,6 @@ cloud-dependent vendor app.
 
 ## Repo layout
 
-```
-index.html         All HTML, CSS, and JS inline (~5k lines). The whole app.
-PROTOCOL.md        Reverse-engineered Modbus register map and packet structure.
-README.md          User-facing docs and feature list.
-service-worker.js  PWA caching (network-first app shell, cache-first assets).
-manifest.json      PWA manifest.
-img/               Screenshots.
-icon-512.png       PWA icon.
-task.md            Scratchpad / TODO notes (all items completed).
-test/              Node test-runner suite; harvests functions out of index.html.
-```
-
 There is no build step, package manager, or lockfile. The single `index.html`
 is intentional — keeps offline/PWA install simple. The tests sit beside it and
 run on stock Node with no dependencies, so nothing enters the deployed app.
@@ -65,55 +53,24 @@ Open in Chrome / Edge on Android, desktop, or Bluefy on iOS.
    - Hardware: Fossibot F2400, F3600 Pro, Aferiy P210/P310, Sydpower N052/N066.
    - Distinct Modbus register banks: Settings `0x1103` vs Status `0x1104`.
    - Dedicated registers for timers, limits, and controls.
-2. **Next-Gen V1 Platform (`portable-power-station-v1`, `balcony-pv`, `switch-box`):**
-   - Advertises with `protocol_version >= 1`.
-   - Unified `se` register layout (Regs 24–30 for standby timers; Reg 86 for grid export).
-   - OpCode `0x05` (Reg 75) 15-bit bitmask (`systemState`) for rapid multi-state toggling (Solar self-consumption, grid feed-in pause, buzzer, AI energy, remote shutdown).
-   - 32-bit solar cumulative Wh meters (Regs 59–60) and RTC synchronization (Regs 97–99).
-   - Documented in `PROTOCOL.md` §9 for future V1 driver development.
-3. **DC-DC Auxiliary Battery Charger (`wp`):**
-   - Vehicle/camper dual-battery DC-DC charger (`DC_DC-V1-0083`).
-   - OpCodes `0x21` / `0x22`. Alternator telemetry, flameout/undervoltage protection. Documented in `PROTOCOL.md` §10.
-4. **Smart Transfer Switch Box (`switch-box` / ATS):**
-   - Home emergency backup and automatic transfer switch accessory.
-   - Input Reg 4 (1=Mains, 2=Smart), Input Reg 12 (1=ON GRID, 2=OFF GRID, 3=FAULT), Holding Reg 12 (Forced Off-Grid toggle). Documented in `PROTOCOL.md` §13.
-5. **Multi-MCU Distributed Architecture (Classic V0):**
-   - Distributed Sub-MCUs in holding registers: AC Inverter (47), BMS Battery (48), Solar MPPT (49), DC Front Panel (50). Decoded via `v((val & 0xff) / 10).toFixed(1)`. Documented in `PROTOCOL.md` §14.
+2. **Other platforms, not driven by this app:** Next-Gen V1 / balcony solar
+   (`PROTOCOL.md` §9, §15), DC-DC charger `wp` (§10, OpCodes `0x21` / `0x22`),
+   transfer switch box (§13). Their register numbers mean different things from
+   V0's — never mix them.
 
-### Error Messages & Fault Detection Architecture
+### Faults and temperature
 
-### 3. ⚠️ Fault Code Classification & Flashing Alerts (Reg 8 & Reg 42)
+Fault classification is in `PROTOCOL.md` §6 and §11, fan and thermal in §12.
 
 - **Vendor App Implementation:** The official app does not hardcode error strings. It queries `uniCloud` (`client/device/faultCode.getList`) for product-specific bitmasks (`byte_list` and `bit_list`). When any bit is active, it shows `device.tip-2` ("There is a device failure, click to view details") and navigates to `/pages/device/log` to display the timestamped messages.
-- **Hardware Register Mapping (Classic V0):**
-  - **Input Reg 8 (`errorCode`):** Only `78` (Inverter Fault) and `79` (Safety Lockout / Temp Protection) are real errors. Normal operating devices routinely broadcast `136` or other non-zero codes — **never treat `Reg 8 > 0` as a fault**.
-  - **Input Reg 42 (`protFlags`):** Lower bits (0–12) reflect normal output MOSFET state (`+984` when USB/DC active). Bits 13–14 (`0x6000`) are the **Critical Hardware Fault Mask**. Bit 15 (`0x8000`) is a non-critical warning latch.
-  - **Combined Classification:**
-    - If `Reg 8 == 79` and `(Reg 42 & 0x6000) > 0` → Hardware Fault (`Error 79` / Critical Hardware Failure). Forces Master Enable Reg 5 to 0.
-    - If `Reg 8 == 79` and `(Reg 42 & 0x6000) == 0` → `Temp Protection` (ambient thermal limit: &lt;0°C cold charge lockout or &gt;55°C high-heat pause).
-    - If `Reg 8 == 78` → `Inverter Fault` (AC inverter overload / trip; DC and solar MPPT remain operational).
-    - Otherwise → Normal operation (`#protectionWarning` hidden).
-  - **Flashing Visual Alerting:** When any real fault is detected, the UI `#protectionWarning` banner activates with a pulsing CSS keyframe animation (`fault-active-flash`), glowing continuously with a luminous red/amber pulse.
-- **DC-DC Fault Flags (Input Reg 7):**
-  - `Bit 3 (0x08)`: Starter battery undervoltage protection active (&lt; cutoff in Reg 14).
-  - `Bit 7 (0x80)`: Engine flameout vibration protection active (vehicle engine off).
-
-### 4. 🌀 Fan Speed Telemetry & Thermal Architecture
-- **Input Reg 69 (`fan_level`):** Reports active cooling fan speed stage from `0` to `5` (0 = off, 1 = low, 5 = max cooling). When `fan_level > 0`, the web app activates an animated spinning fan icon (`🌀.spinning`).
-- **Holding Reg 57 (`ac_silent_mode`):** Caps AC charging wattage (~50%) to silence fans.
-- **Temperature Architecture (Classic V0):**
-  - There is **no direct raw °C temperature register** in the Modbus BLE stream for V0 power stations.
-  - **Input Reg 52 is NOT temperature:** It is a hardware model ID (`180` = Aferiy, `0` = Fossibot).
-  - **Thermal State Code (Input Reg 21):** When disconnected from AC grid, value **`15`** indicates **Cold Temperature Protection** (&lt;0°C cell charging freeze lockout).
-  - **Thermal Lockout Code (Input Reg 8 = 79):** Indicates environmental thermal extreme (&gt;55°C or &lt;0°C).
-- **Temperature Architecture (DC-DC):**
-  - **Input Reg 6 (`deviceTemper`):** Signed 16-bit integer directly reporting heatsink/MOSFET temperature in **°C**.
 
 ### ⏱️ Register 59 vs 62 Swap Warning
 
 - **Holding Reg 59 = USB Standby Timer** in **minutes** (5m, 10m, 30m, 1h, 2h, 8h, 10h, Never/0).
 - **Holding Reg 62 = Screen Timeout Timer** in **seconds** (60s, 180s, 300s, 600s, 1800s, 3600s, 7200s, 14400s, Never/0).
 *(Older community versions inverted these two, causing 10-minute screen timeouts [600s] to be misread as USB standby).*
+
+### Connecting and device discovery
 
 `connect(options)` serves both a user tap and the background auto-connect
 loop, and the two must not be confused. Four invariants, each of which has
@@ -184,7 +141,9 @@ Never relax this guard. Allowed values: 5, 10, 30, 60, 480.
 
 ## Key registers (cheat sheet)
 
-Sourced from `PROTOCOL.md` — treat that file as authoritative.
+For timer units and allowed values, this table matches what `index.html` writes;
+`PROTOCOL.md` §2 is wrong for Regs 59–61 (it says seconds). Firmware does not
+validate writes, so check `index.html` before trusting either.
 
 ### Settings Bank (`0x1103`) — Read/Write Configuration
 | Reg | Name | Description |
@@ -240,16 +199,8 @@ There is **no documented register that exposes numeric battery temperature** on 
 
 Line numbers drift with every change — search for the function name instead.
 
-- `generateCommandBytes()` — builds write packets.
-- `processQueue()` / `addToQueue()` — BLE command queue (returns a promise).
-- `handleNotification()` — parses all incoming packets (0x1103/0x1104/0x07,
-  AT-command leaks, write confirmations).
-- `toggleSetting()` — checkbox/button toggles (`ac_silent`, `light_mode`, …).
-- `changeSelect()` — dropdown writes; its map routes setting names → registers.
-- `changeInput()` — numeric input writes.
 - `setRegister(reg, val)` — low-level write entry point (contains the reg 68
   guard).
-- `renderDiagnostics()` — Diag tab renderer.
 - `updateSettingsUI(getReg)` / `renderFirmwareInfo()` — the Settings view.
   `updateSettingsUI` runs on every status and settings packet and owns every
   label and control there; `renderFirmwareInfo` only fills Settings ›
@@ -348,26 +299,7 @@ Line numbers drift with every change — search for the function name instead.
   energy accounting, and `node --check` over every inline `<script>` block. Still
   unverified: the history chart and the SwitchBot panel. To verify
   anything else:
-  1. Add a test — `test/extract.mjs` harvests any top-level function out of
-     `index.html` and evaluates it with stubs for its free variables, so pure
-     logic (parsers, formatters, register maps) is testable without a browser.
-     Load a function together with everything it calls, or you get a
-     `ReferenceError` for the missing stub. It handles `function` declarations
-     and block-bodied arrow consts; `loadLiteral()` pulls out a top-level table
-     such as `KNOWN_REGS` so tests assert against the real map rather than a
-     copy. `test/harness.mjs` supplies a fake `document` and builders for
-     synthetic BLE packets.
-
-     `handleNotification()` swallows exceptions into `console.error`, so assert
-     that nothing was caught — otherwise a missing stub reads as a pass.
-     `loadFunctions(...).readVar(name)` reads back module state the code
-     assigns rather than returns, such as `device` on the connect path.
-
-     `connect()` takes `navigator` as a free variable, so `test/connect.test.mjs`
-     drives the whole path against a stub with no browser. What that cannot see
-     is the DOM wiring — that `connect` is registered as a click listener at
-     all — so a change to how it is bound still needs the Playwright check
-     below.
+  1. Add a test — the harness is described in `test/CLAUDE.md`.
   2. Load the PWA over `localhost` against a real device, or
   3. Import a saved JSON dump in the Diag tab to replay register state.
 
@@ -387,39 +319,3 @@ Line numbers drift with every change — search for the function name instead.
 - **Service worker:** bump `CACHE_NAME` in `service-worker.js` only when
   static assets change; the app shell is network-first so code deploys go
   live without a version bump.
-
-## When debugging user reports
-
-The Diag tab can **Copy JSON** of the current Status (`0x1104`) and Settings
-(`0x1103`) register banks. Always ask the reporter for that JSON before
-guessing — it removes most ambiguity. Common gotchas:
-
-- Apparent "halved charge rate" → check Reg 57 (Silent Charging) before
-  assuming a code bug.
-- Apparent "zero battery" → check decode order for Reg 56, not the device.
-- Apparent fault banner with no fault → Reg 8 must be 78/79 before showing a
-  fault; Reg 42 bits 13–14 alone are not an error.
-- Device unresponsive after settings change → ask exactly which registers
-  were written (see the reg 68 brick hazard).
-- "Power Off did nothing" → check Reg 3/4 (AC/DC input watts) for active
-  charging first. Reg 64 = 1 gets echoed back by the device as a normal write
-  confirmation (`handleNotification()`'s opCode `0x06` branch) even when the
-  unit does not actually shut down — the echo only proves the command was
-  received, not that the physical power-off happened. Confirmed in the field:
-  a unit charging from a van battery took the write, echoed it, and stayed
-  on. Ask the reporter to retry with no AC/DC input connected before treating
-  it as a code bug.
-- "Connect does nothing" / no device chooser on Android → ask what the status
-  bar above the dashboard says first; it names the failure and the next step
-  without opening Diagnostics. Then check the terminal
-  log. `Reconnecting to saved device:` followed by repeated
-  `Connection failed:` means a stale saved device is being retried, not that
-  discovery is broken; the chooser opens after `MAX_SILENT_RETRIES`. An
-  *empty* chooser is a browser permission problem (Nearby devices /
-  Location), not a code bug — have the reporter try "Pair Any Device" in
-  Settings › Devices to rule out the name filter. See "Connecting and device
-  discovery" above.
-- Reports that arrive right after a deploy → the app shell is network-first,
-  but an installed PWA may still be running a cached build. Ask the reporter
-  to fully close and reopen it before assuming the newest commit is what they
-  are running.
