@@ -166,9 +166,9 @@ The device uses different function codes (OpCodes) for different types of data:
 |:----|:-----|:-------|:------|
 | 56  | Key Sound | 0/1 | Button beep toggle. |
 | 57  | Silent Charging | 0/1 | Mute charging sounds / cap fan speed. |
-| 59  | USB Standby Time | Seconds | Auto-off timer for USB ports. Allowed: 0, 180, 300, 600, 1800. 0 = Never. |
-| 60  | AC Standby Time | Seconds | Auto-off timer for AC inverter (stored in seconds, UI shows minutes). Allowed: 0, 480, 960, 1440. 0 = Never. |
-| 61  | DC Standby Time | Seconds | Auto-off timer for 12V DC (stored in seconds, UI shows minutes). Allowed: 0, 480, 960, 1440. 0 = Never. |
+| 59  | USB Standby Time | Minutes | Auto-off timer for USB ports. Allowed: 0, 5, 10, 30, 60, 120, 480, 600. 0 = Never. |
+| 60  | AC Standby Time | Minutes | Auto-off timer for AC inverter. Allowed: 0, 60, 480, 960, 1440. 0 = Never. |
+| 61  | DC Standby Time | Minutes | Auto-off timer for 12V DC. Allowed: 0, 60, 480, 960, 1440. 0 = Never. |
 | 62  | Screen Timeout | Seconds | Auto-off timer for LCD display (stored in seconds: 180=3m, 300=5m, 600=10m, 1800=30m). 0 = Never. |
 | 63  | Booking Charge | Minutes | Scheduled charging delay timer in minutes. |
 | 64  | Power Off | 1 | Command to shutdown device. |
@@ -191,9 +191,9 @@ The device uses different function codes (OpCodes) for different types of data:
 | 26 (AC Output) | 0 or 1 |
 | 27 (LED) | 0, 1, 2, 3 |
 | 57 (AC Silent Charging) | 0 or 1 |
-| 59 (USB Standby Time) | 0, 3, 5, 10, 30 |
-| 60 (AC Standby Time) | 0, 480, 960, 1440 |
-| 61 (DC Standby Time) | 0, 480, 960, 1440 |
+| 59 (USB Standby Time) | 0, 5, 10, 30, 60, 120, 480, 600 (minutes) |
+| 60 (AC Standby Time) | 0, 60, 480, 960, 1440 (minutes) |
+| 61 (DC Standby Time) | 0, 60, 480, 960, 1440 (minutes) |
 | 62 (Screen Rest Time) | 0, 180, 300, 600, 1800 |
 | 63 (Stop Charge After) | 0-1440 (minutes) |
 | 66 (Discharge Limit) | 0-1000 (0.1% units) |
