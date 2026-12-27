@@ -194,7 +194,7 @@ The device uses different function codes (OpCodes) for different types of data:
 | 59 (USB Standby Time) | 0, 5, 10, 30, 60, 120, 480, 600 (minutes) |
 | 60 (AC Standby Time) | 0, 60, 480, 960, 1440 (minutes) |
 | 61 (DC Standby Time) | 0, 60, 480, 960, 1440 (minutes) |
-| 62 (Screen Rest Time) | 0, 180, 300, 600, 1800 |
+| 62 (Screen Rest Time) | 0, 60, 180, 300, 600, 1800, 3600, 7200, 14400 (seconds) |
 | 63 (Stop Charge After) | 0-1440 (minutes) |
 | 66 (Discharge Limit) | 0-1000 (0.1% units) |
 | 67 (Charging Limit) | 0-1000 (0.1% units) |
