@@ -141,9 +141,8 @@ Never relax this guard. Allowed values: 5, 10, 30, 60, 480.
 
 ## Key registers (cheat sheet)
 
-For timer units and allowed values, this table matches what `index.html` writes;
-`PROTOCOL.md` §2 is wrong for Regs 59–61 (it says seconds). Firmware does not
-validate writes, so check `index.html` before trusting either.
+Full map in `PROTOCOL.md`. Firmware does not validate writes, so check units
+and allowed values against what `index.html` writes before trusting either.
 
 ### Settings Bank (`0x1103`) — Read/Write Configuration
 | Reg | Name | Description |
